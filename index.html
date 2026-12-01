@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="StudyVerse adalah ruang belajar digital untuk mengelola tugas, meningkatkan fokus, mengikuti kuis, dan meraih pencapaian." />
+    <meta name="theme-color" content="#100b24" />
+    <title>StudyVerse — Semesta Belajar Pribadimu</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css?v=3" />
+  </head>
+
+  <body>
+    <div class="stars" aria-hidden="true"></div>
+
+    <!-- HALAMAN MASUK DAN PENDAFTARAN -->
+    <section id="authView" class="auth-view">
+      <div class="auth-art">
+        <div class="particles" aria-hidden="true"></div>
+        <span class="shooting" aria-hidden="true"></span>
+
+        <div class="brand">
+          <span class="brand-mark">✦</span>
+          StudyVerse
+        </div>
+
+        <div class="hero-copy">
+          <p class="eyebrow">SEMESTA BELAJAR PRIBADIMU</p>
+          <h1>Belajar melampaui<br />batas <em>kemampuanmu.</em></h1>
+          <p class="hero-sub">Belajar • Fokus • Raih Prestasi • Berkembang</p>
+          <p class="muted">Jadikan setiap sesi belajar lebih bermakna,<br />dan terus tingkatkan kemampuanmu.</p>
+
+          <div class="feature-pills">
+            <span>⚡ Belajar Sambil Bermain</span>
+            <span>▥ Pantau Perkembangan</span>
+            <span>🏆 Raih Pencapaian</span>
+          </div>
+        </div>
+
+        <div class="orbit planet-one"></div>
+        <div class="orbit planet-two"></div>
+        <div class="auth-illustration" aria-hidden="true">✧</div>
+      </div>
+
+      <div class="auth-panel-wrap">
+        <form id="authForm" class="glass auth-panel">
+          <div class="auth-tabs">
+            <button type="button" class="tab active" data-auth="login">Masuk</button>
+            <button type="button" class="tab" data-auth="register">Daftar</button>
+          </div>
+
+          <h2 id="authTitle">Selamat Datang Kembali!</h2>
+          <p id="authSubtitle" class="muted center">Lanjutkan perjalanan belajarmu</p>
+
+          <!-- Nama lengkap: ditaruh di atas, hanya ikon -->
+          <label id="nameField" class="field hidden">
+            <span aria-hidden="true">👤</span>
+            <input id="authName" type="text" placeholder="Masukkan nama lengkapmu" aria-label="Nama lengkap" autocomplete="name" />
+          </label>
+
+          <label class="field">
+            <span aria-hidden="true">✉</span>
+            <input id="authEmail" type="email" placeholder="Alamat Email" autocomplete="email" aria-label="Alamat email" required />
+          </label>
+
+          <label class="field">
+            <span aria-hidden="true">♙</span>
+            <input id="authPassword" type="password" placeholder="Kata Sandi" autocomplete="current-password" aria-label="Kata sandi" required minlength="8" />
+            <button type="button" class="show-pass" id="togglePass" aria-label="Tampilkan atau sembunyikan kata sandi" title="Tampilkan atau sembunyikan kata sandi">◉</button>
+          </label>
+
+          <div class="auth-options">
+            <label class="remember">
+              <input type="checkbox" id="remember" />
+              <span class="check" aria-hidden="true"></span>
+              Ingat saya
+            </label>
+            <button type="button" class="text-button" id="forgotBtn">Lupa kata sandi?</button>
+          </div>
+
+          <button class="primary-btn full" id="authSubmit" type="submit">Masuk <span aria-hidden="true">→</span></button>
+
+          <p class="switch-auth" id="switchAuth">
+            Belum punya akun?
+            <button type="button" class="text-button" data-auth="register">Daftar di sini</button>
+          </p>
+
+          <p class="demo-note">Kata sandi minimal 8 karakter.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- HALAMAN UTAMA -->
+    <div id="appView" class="app-shell hidden">
+      <aside class="sidebar glass">
+        <div class="brand"><span class="brand-mark">✦</span>StudyVerse</div>
+
+        <nav id="mainNav" aria-label="Navigasi utama">
+          <button class="nav-item active" data-page="dashboard" type="button"><span aria-hidden="true">⌂</span>Beranda</button>
+          <button class="nav-item" data-page="tasks" type="button"><span aria-hidden="true">▣</span>Tugas Saya</button>
+          <button class="nav-item" data-page="focus" type="button"><span aria-hidden="true">◷</span>Mode Fokus</button>
+          <button class="nav-item" data-page="quiz" type="button"><span aria-hidden="true">♧</span>Kuis</button>
+          <button class="nav-item" data-page="achievements" type="button"><span aria-hidden="true">♜</span>Pencapaian</button>
+          <button class="nav-item" data-page="statistics" type="button"><span aria-hidden="true">▥</span>Statistik</button>
+          <button class="nav-item" data-page="profile" type="button"><span aria-hidden="true">♙</span>Profil</button>
+          <button class="nav-item" data-page="settings" type="button"><span aria-hidden="true">⚙</span>Pengaturan</button>
+        </nav>
+
+        <div class="level-card">
+          <div class="crown" aria-hidden="true">♛</div>
+          <b>Tingkatkan Perjalananmu!</b>
+          <p id="sideHint">Kumpulkan XP untuk naik level.</p>
+          <div class="progress-track" role="progressbar" aria-label="Kemajuan level">
+            <i id="sideXp"></i>
+          </div>
+        </div>
+
+        <button id="logoutBtn" class="logout-btn" type="button">↪ Keluar</button>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Buka menu">☰</button>
+
+          <div class="search-wrap">
+            <span aria-hidden="true">⌕</span>
+            <input id="globalSearch" type="search" placeholder="Cari tugas..." aria-label="Cari tugas" />
+            <kbd aria-hidden="true">↵</kbd>
+          </div>
+
+          <div class="top-actions">
+            <button class="icon-btn" id="themeBtn" type="button" title="Ganti tema" aria-label="Ganti tema">☾</button>
+            <button class="icon-btn notification" id="notifyBtn" type="button" title="Notifikasi" aria-label="Notifikasi">♧<i></i></button>
+            <button class="avatar" id="topAvatar" type="button" title="Buka profil" aria-label="Buka profil">S</button>
+          </div>
+        </header>
+
+        <div id="pageContent" class="page-content" aria-live="polite"></div>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="modalRoot"></div>
+
+    <script src="app.js?v=3"></script>
+  </body>
+</html>
