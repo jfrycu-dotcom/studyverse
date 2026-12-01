@@ -219,7 +219,11 @@ try {
 
             $duration = min(max((int) ($data["duration"] ?? 0), 0), 14400);
 
-            $pdo->prepare("INSERT INTO quiz_results (user_id, player_name, score, total, duration_seconds) VALUES (:u, :n, :s, :t, :d)")
+            // Satu akun hanya punya satu hasil: pengerjaan baru menggantikan yang lama
+            $pdo->prepare("INSERT INTO quiz_results (user_id, player_name, score, total, duration_seconds)
+                VALUES (:u, :n, :s, :t, :d)
+                ON DUPLICATE KEY UPDATE player_name = VALUES(player_name), score = VALUES(score),
+                    total = VALUES(total), duration_seconds = VALUES(duration_seconds), created_at = CURRENT_TIMESTAMP")
                 ->execute(["u" => $uid, "n" => $playerName, "s" => $score, "t" => $total, "d" => $duration]);
 
             $pdo->prepare("UPDATE user_stats SET quizzes_done = quizzes_done + 1, quiz_correct = quiz_correct + :sc, quiz_total = quiz_total + :tt WHERE user_id = :id")
