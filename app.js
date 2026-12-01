@@ -871,6 +871,7 @@ function adminQuizPage() {
     <div class="toolbar" style="margin-top:18px">
       <button id="toggleHistory" class="primary-btn">${adminHistoryOpen ? "Sembunyikan Riwayat" : "Lihat Riwayat Kuis Semua Pemain"}</button>
       <button id="toggleManage" class="input-dark">${adminManageOpen ? "Tutup Kelola Soal" : "Kelola Soal"}</button>
+      <button id="resetLeaderboard" class="delete-btn">Reset Papan Peringkat</button>
     </div>
 
     ${adminHistoryOpen ? (quizHistory() || '<section class="panel info-card"><p class="muted">Belum ada riwayat kuis.</p></section>') : ""}
@@ -1183,6 +1184,17 @@ $("#pageContent").addEventListener("click", async (event) => {
 
   if (t.closest("#quizSubmit")) {
     return quizAnswered ? nextQuiz() : submitQuiz();
+  }
+
+  if (t.closest("#resetLeaderboard")) {
+    return modal(
+      "Reset papan peringkat?",
+      "Semua nilai di papan peringkat akan dihapus. Riwayat kuis semua pemain tidak ikut terhapus.",
+      async () => {
+        const res = await mutate("reset_leaderboard");
+        if (res) toast("Papan peringkat berhasil direset.");
+      }
+    );
   }
 
   if (t.closest("#toggleManage")) {

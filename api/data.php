@@ -95,7 +95,7 @@ function snapshot(PDO $pdo, int $uid): array
     $leaderboard = [];
 
     if ($isAdmin) {
-        $resQ = $pdo->query("SELECT player_name, score, total, duration_seconds, created_at FROM quiz_results ORDER BY id DESC LIMIT 50");
+        $resQ = $pdo->query("SELECT player_name, score, total, duration_seconds, created_at FROM quiz_history ORDER BY id DESC LIMIT 50");
         $quizResults = array_map(fn($r) => [
             "playerName" => $r["player_name"],
             "score" => (int) $r["score"],
@@ -220,6 +220,11 @@ try {
             $duration = min(max((int) ($data["duration"] ?? 0), 0), 14400);
 
             // Satu akun hanya punya satu hasil: pengerjaan baru menggantikan yang lama
+            // Riwayat: setiap pengerjaan dicatat dan tidak ikut terhapus saat reset papan peringkat
+            $pdo->prepare("INSERT INTO quiz_history (user_id, player_name, score, total, duration_seconds) VALUES (:u, :n, :s, :t, :d)")
+                ->execute(["u" => $uid, "n" => $playerName, "s" => $score, "t" => $total, "d" => $duration]);
+
+            // Papan peringkat: satu baris per akun
             $pdo->prepare("INSERT INTO quiz_results (user_id, player_name, score, total, duration_seconds)
                 VALUES (:u, :n, :s, :t, :d)
                 ON DUPLICATE KEY UPDATE player_name = VALUES(player_name), score = VALUES(score),
@@ -284,9 +289,15 @@ try {
         case "reset":
             $pdo->prepare("DELETE FROM tasks WHERE user_id = :id")->execute(["id" => $uid]);
             $pdo->prepare("DELETE FROM quiz_results WHERE user_id = :id")->execute(["id" => $uid]);
+            $pdo->prepare("DELETE FROM quiz_history WHERE user_id = :id")->execute(["id" => $uid]);
             $pdo->prepare("DELETE FROM quiz_correct WHERE user_id = :id")->execute(["id" => $uid]);
             $pdo->prepare("UPDATE user_stats SET xp = 0, current_streak = 0, longest_streak = 0, last_active = NULL, sessions = 0, focus_seconds = 0, quizzes_done = 0, quiz_correct = 0, quiz_total = 0 WHERE user_id = :id")
                 ->execute(["id" => $uid]);
+            break;
+
+        case "reset_leaderboard":
+            requireAdmin($pdo, $uid);
+            $pdo->query("DELETE FROM quiz_results");
             break;
 
         case "add_question":
