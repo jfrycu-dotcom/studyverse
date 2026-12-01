@@ -1615,3 +1615,13 @@ body.light .info-row { border-color: #e0d0f5; }
   pointer-events: none;
 }
 .app-shell.sidebar-hidden .mobile-menu { display: block; }
+
+.admin-opt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .admin-opt-grid { grid-template-columns: 1fr; }
+}

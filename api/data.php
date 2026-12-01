@@ -15,6 +15,15 @@ $uid = (int) $_SESSION["user_id"];
 $data = getRequestData();
 $action = $data["action"] ?? "";
 
+function requireAdmin(PDO $pdo, int $uid): void
+{
+    $s = $pdo->prepare("SELECT is_admin FROM users WHERE id = :id");
+    $s->execute(["id" => $uid]);
+    if (!(int) $s->fetchColumn()) {
+        jsonResponse(false, "Hanya admin yang dapat mengelola soal.", [], 403);
+    }
+}
+
 function todayDate(): string
 {
     return date("Y-m-d");
@@ -106,7 +115,17 @@ function snapshot(PDO $pdo, int $uid): array
         ], $lbQ->fetchAll());
     }
 
+    $qQ = $pdo->query("SELECT id, question, option_1, option_2, option_3, option_4, correct, explanation FROM quiz_questions ORDER BY id ASC");
+    $questions = array_map(fn($r) => [
+        "id" => (int) $r["id"],
+        "q" => $r["question"],
+        "a" => [$r["option_1"], $r["option_2"], $r["option_3"], $r["option_4"]],
+        "correct" => (int) $r["correct"],
+        "explain" => $r["explanation"],
+    ], $qQ->fetchAll());
+
     return [
+        "questions" => $questions,
         "name" => $u["name"] ?? "Penjelajah",
         "email" => $u["email"] ?? "",
         "isAdmin" => $isAdmin,
@@ -264,6 +283,35 @@ try {
             $pdo->prepare("DELETE FROM quiz_correct WHERE user_id = :id")->execute(["id" => $uid]);
             $pdo->prepare("UPDATE user_stats SET xp = 0, current_streak = 0, longest_streak = 0, last_active = NULL, sessions = 0, focus_seconds = 0, quizzes_done = 0, quiz_correct = 0, quiz_total = 0 WHERE user_id = :id")
                 ->execute(["id" => $uid]);
+            break;
+
+        case "add_question":
+            requireAdmin($pdo, $uid);
+
+            $question = trim((string) ($data["question"] ?? ""));
+            $options = is_array($data["options"] ?? null)
+                ? array_map(fn($o) => trim((string) $o), $data["options"])
+                : [];
+            $correct = (int) ($data["correct"] ?? -1);
+            $explanation = trim((string) ($data["explanation"] ?? ""));
+
+            $invalidOption = count(array_filter($options, fn($o) => $o === "" || mb_strlen($o) > 255)) > 0;
+            if (mb_strlen($question) < 5 || mb_strlen($question) > 500 || count($options) !== 4 || $invalidOption
+                || $correct < 0 || $correct > 3 || mb_strlen($explanation) > 500) {
+                jsonResponse(false, "Data soal belum lengkap atau terlalu panjang.", [], 422);
+            }
+
+            $pdo->prepare("INSERT INTO quiz_questions (question, option_1, option_2, option_3, option_4, correct, explanation) VALUES (:q, :o1, :o2, :o3, :o4, :c, :e)")
+                ->execute([
+                    "q" => $question, "o1" => $options[0], "o2" => $options[1],
+                    "o3" => $options[2], "o4" => $options[3], "c" => $correct, "e" => $explanation,
+                ]);
+            break;
+
+        case "delete_question":
+            requireAdmin($pdo, $uid);
+            $pdo->prepare("DELETE FROM quiz_questions WHERE id = :id")
+                ->execute(["id" => (int) ($data["id"] ?? 0)]);
             break;
 
         default:

@@ -13,19 +13,7 @@ const REMEMBER_KEY = "studyverse_remember_email";
 const FOCUS_MINUTES = 25;
 const QUIZ_XP = 50;
 
-const quizBank = [
-  { id: 1, q: "Kata kunci apa yang digunakan untuk membuat class di Java?", a: ["function", "class", "struct", "object"], correct: 1, explain: "Kata kunci class digunakan untuk mendeklarasikan sebuah kelas di Java." },
-  { id: 2, q: "Tipe data apa yang digunakan untuk menyimpan nilai benar atau salah?", a: ["String", "int", "boolean", "double"], correct: 2, explain: "Tipe data boolean hanya menyimpan dua nilai, yaitu true atau false." },
-  { id: 3, q: "Simbol apa yang digunakan untuk membuat komentar satu baris di Java?", a: ["//", "##", "<!--", "**"], correct: 0, explain: "Komentar satu baris di Java diawali dengan dua garis miring, yaitu //." },
-  { id: 4, q: "Tipe data apa yang digunakan untuk menyimpan bilangan bulat?", a: ["float", "int", "char", "String"], correct: 1, explain: "int menyimpan bilangan bulat, misalnya 7 atau -20." },
-  { id: 5, q: "Method apa yang menjadi titik awal eksekusi program Java?", a: ["main", "start", "run", "init"], correct: 0, explain: "Program Java dimulai dari method main(String[] args)." },
-  { id: 6, q: "Keyword apa yang digunakan untuk mewarisi class di Java?", a: ["implements", "extends", "inherits", "super"], correct: 1, explain: "extends dipakai agar sebuah class mewarisi class lain." },
-  { id: 7, q: "Keyword apa yang digunakan untuk membuat objek baru?", a: ["new", "create", "make", "alloc"], correct: 0, explain: "new membuat objek baru dari sebuah class." },
-  { id: 8, q: "Apa ekstensi file source code Java?", a: [".jav", ".java", ".class", ".jar"], correct: 1, explain: "File source code Java berekstensi .java. Hasil kompilasinya berekstensi .class." },
-  { id: 9, q: "Tipe data apa yang digunakan untuk menyimpan teks di Java?", a: ["char", "String", "text", "word"], correct: 1, explain: "String adalah class untuk menyimpan rangkaian karakter atau teks." },
-  { id: 10, q: "Keyword apa yang digunakan untuk menghentikan perulangan lebih awal?", a: ["stop", "break", "exit", "end"], correct: 1, explain: "break menghentikan perulangan dan keluar dari blok loop." },
-];
-const QUIZ_TOTAL = quizBank.length;
+let QUIZ_TOTAL = 10;
 
 const achievementDefs = [
   { icon: "🔥", name: "Membara", desc: "Belajar 7 hari berturut-turut tanpa terputus.", how: "Setiap hari lakukan minimal satu aktivitas: sesi fokus, menyelesaikan tugas, atau mengerjakan kuis. Jika satu hari terlewat, rentetan kembali ke 0.", value: (s) => s.streak, target: 7, unit: "hari" },
@@ -56,6 +44,7 @@ let quizCorrectIds = [];
 let quizStarted = false;
 let quizStartedAt = 0;
 let adminHistoryOpen = false;
+let adminManageOpen = false;
 let sidebarHiddenAdmin = false;
 let quizLastDuration = 0;
 let quizPlayerName = "";
@@ -69,6 +58,7 @@ function emptyState() {
     tasks: [],
     quizResults: [],
     leaderboard: [],
+    questions: [],
   };
 }
 
@@ -257,6 +247,7 @@ async function mutate(action, body = {}) {
 }
 
 function applySnapshot(data) {
+  if (Array.isArray(data.questions)) QUIZ_TOTAL = Math.min(10, data.questions.length);
   state = {
     ...state,
     ...data,
@@ -562,7 +553,7 @@ function dashboard() {
   const todo = [];
   if (!state.activeToday) todo.push(["focus", "Mulai sesi fokus 25 menit untuk memulai rentetan hari ini"]);
   if (unfinished > 0) todo.push(["tasks", `Selesaikan ${unfinished} tugas yang masih terbuka`]);
-  if (state.quizzesDone === 0) todo.push(["quiz", "Coba kuis pertamamu (10 soal Java)"]);
+  if (state.quizzesDone === 0) todo.push(["quiz", "Coba kuis pertamamu (10 soal dasar pemrograman)"]);
 
   const todoHtml = todo.length
     ? todo.map(([page, text]) => `<button class="todo-item" data-go="${page}">${text} →</button>`).join("")
@@ -759,7 +750,7 @@ function setTimerMinutes(minutes) {
 // =====================================================
 
 function newQuizOrder() {
-  const indices = quizBank.map((_, i) => i);
+  const indices = state.questions.map((_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [indices[i], indices[j]] = [indices[j], indices[i]];
@@ -787,15 +778,20 @@ function resetQuizState() {
 }
 
 function quizStartPage() {
+  if (!state.questions.length) {
+    return `${header("Kuis Dasar Pemrograman", "Belum ada soal kuis.")}
+      <section class="panel quiz-card"><p class="muted">Silakan hubungi admin untuk menambahkan soal.</p></section>`;
+  }
+
   return `
-    ${header("Kuis Java", "Masukkan namamu terlebih dahulu. Nama dan nilai kuis akan tersimpan di database.")}
+    ${header("Kuis Dasar Pemrograman", "Masukkan namamu terlebih dahulu. Nama dan nilai kuis akan tersimpan di database.")}
 
     <section class="panel quiz-card">
       <label class="field" style="margin-top:6px">
         <span aria-hidden="true">👤</span>
         <input id="quizName" value="${esc(state.name)}" maxlength="100" placeholder="Nama pemain" aria-label="Nama pemain">
       </label>
-      <p class="muted" style="margin-top:12px">Kuis berisi 10 soal pilihan ganda tentang dasar Java.</p>
+      <p class="muted" style="margin-top:12px">Kuis berisi 10 soal pilihan ganda tentang dasar-dasar pemrograman.</p>
       <button id="quizBegin" class="primary-btn" style="margin-top:16px">Mulai Kuis →</button>
     </section>
 `;
@@ -831,6 +827,41 @@ function leaderboardHtml() {
     </section>`;
 }
 
+function adminManageHtml() {
+  const list = state.questions.map((q, i) => `
+    <div class="info-row">
+      <span>${i + 1}. ${esc(q.q)}</span>
+      <button class="delete-btn" data-del-q="${q.id}">Hapus</button>
+    </div>`).join("");
+
+  return `
+    <section class="panel info-card">
+      <h3>Tambah Soal Baru</h3>
+      <textarea id="qText" class="input-dark" rows="2" placeholder="Tulis pertanyaan" style="width:100%;margin-top:12px"></textarea>
+      <div class="admin-opt-grid">
+        <input id="qOpt1" class="input-dark" placeholder="Pilihan A">
+        <input id="qOpt2" class="input-dark" placeholder="Pilihan B">
+        <input id="qOpt3" class="input-dark" placeholder="Pilihan C">
+        <input id="qOpt4" class="input-dark" placeholder="Pilihan D">
+      </div>
+      <div class="toolbar" style="margin-top:10px">
+        <select id="qCorrect" class="input-dark">
+          <option value="0">Jawaban benar: A</option>
+          <option value="1">Jawaban benar: B</option>
+          <option value="2">Jawaban benar: C</option>
+          <option value="3">Jawaban benar: D</option>
+        </select>
+        <input id="qExplain" class="input-dark" placeholder="Penjelasan singkat (opsional)" style="flex:1;min-width:200px">
+      </div>
+      <button id="addQuestion" class="primary-btn" style="margin-top:12px">Simpan Soal</button>
+    </section>
+
+    <section class="panel info-card">
+      <h3>Daftar Soal (${state.questions.length})</h3>
+      ${list || '<p class="muted">Belum ada soal.</p>'}
+    </section>`;
+}
+
 function adminQuizPage() {
   return `
     ${header("Papan Peringkat Kuis", "Pantau nilai dan waktu pengerjaan semua pemain. Akun admin tidak mengerjakan kuis.")}
@@ -839,9 +870,11 @@ function adminQuizPage() {
 
     <div class="toolbar" style="margin-top:18px">
       <button id="toggleHistory" class="primary-btn">${adminHistoryOpen ? "Sembunyikan Riwayat" : "Lihat Riwayat Kuis Semua Pemain"}</button>
+      <button id="toggleManage" class="input-dark">${adminManageOpen ? "Tutup Kelola Soal" : "Kelola Soal"}</button>
     </div>
 
-    ${adminHistoryOpen ? (quizHistory() || '<section class="panel info-card"><p class="muted">Belum ada riwayat kuis.</p></section>') : ""}`;
+    ${adminHistoryOpen ? (quizHistory() || '<section class="panel info-card"><p class="muted">Belum ada riwayat kuis.</p></section>') : ""}
+    ${adminManageOpen ? adminManageHtml() : ""}`;
 }
 
 function quizPage() {
@@ -849,7 +882,7 @@ function quizPage() {
   if (!quizStarted) return quizStartPage();
   if (quizFinished) return quizResult();
 
-  const question = quizBank[quizOrder[quizIndex]];
+  const question = state.questions[quizOrder[quizIndex]];
   const isLast = quizIndex === QUIZ_TOTAL - 1;
   const progress = (quizIndex / QUIZ_TOTAL) * 100;
 
@@ -874,7 +907,7 @@ function quizPage() {
     : "Periksa Jawaban →";
 
   return `
-    ${header("Kuis Java", "Jawab 10 soal. Setiap jawaban benar menambah 50 XP.")}
+    ${header("Kuis Dasar Pemrograman", "Jawab 10 soal. Setiap jawaban benar menambah 50 XP.")}
 
     <section class="panel quiz-card">
       <div class="panel-head">
@@ -897,7 +930,7 @@ function quizPage() {
 function quizResult() {
   const pct = Math.round((quizScore / QUIZ_TOTAL) * 100);
   const message = pct === 100
-    ? "Sempurna! Kamu menguasai dasar Java dengan baik."
+    ? "Sempurna! Kamu menguasai dasar pemrograman dengan baik."
     : pct >= 70
       ? "Hebat! Sedikit lagi menuju skor sempurna."
       : pct >= 40
@@ -924,7 +957,7 @@ function quizResult() {
 function submitQuiz() {
   if (selectedAnswer < 0) return toast("Pilih salah satu jawaban terlebih dahulu.");
 
-  const question = quizBank[quizOrder[quizIndex]];
+  const question = state.questions[quizOrder[quizIndex]];
   lastAnswerCorrect = selectedAnswer === question.correct;
   quizAnswered = true;
 
@@ -1150,6 +1183,35 @@ $("#pageContent").addEventListener("click", async (event) => {
 
   if (t.closest("#quizSubmit")) {
     return quizAnswered ? nextQuiz() : submitQuiz();
+  }
+
+  if (t.closest("#toggleManage")) {
+    adminManageOpen = !adminManageOpen;
+    return render("quiz");
+  }
+
+  const delQ = t.closest("[data-del-q]");
+  if (delQ) {
+    const res = await mutate("delete_question", { id: Number(delQ.dataset.delQ) });
+    if (res) toast("Soal berhasil dihapus.");
+    return;
+  }
+
+  if (t.closest("#addQuestion")) {
+    const payload = {
+      question: $("#qText").value.trim(),
+      options: [1, 2, 3, 4].map((n) => $(`#qOpt${n}`).value.trim()),
+      correct: Number($("#qCorrect").value),
+      explanation: $("#qExplain").value.trim(),
+    };
+
+    if (!payload.question || payload.options.some((o) => !o)) {
+      return toast("Isi pertanyaan dan keempat pilihan jawaban.");
+    }
+
+    const res = await mutate("add_question", payload);
+    if (res) toast("Soal berhasil ditambahkan!");
+    return;
   }
 
   if (t.closest("#toggleHistory")) {
